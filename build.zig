@@ -15,12 +15,20 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .link_libc = switch (target.result.os.tag) {
+                .macos, .linux => true,
+                else => null,
+            },
             .imports = &.{
                 .{ .name = "modestty", .module = mod },
             },
         }),
     });
 
+    // Older glibc releases provide openpty in libutil.
+    if (target.result.os.tag == .linux) {
+        exe.root_module.linkSystemLibrary("util", .{});
+    }
     b.installArtifact(exe);
 
     const run_step = b.step("run", "Run the app");
